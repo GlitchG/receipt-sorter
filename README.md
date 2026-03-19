@@ -46,7 +46,7 @@ ollama pull llama3.2-vision   # higher accuracy
 
 ```bash
 # 1. Clone
-git clone https://gitlab.com/YOUR_USERNAME/receipt-sorter.git
+git clone https://github.com/GlitchG/receipt-sorter.git
 cd receipt-sorter
 
 # 2. Virtual environment
