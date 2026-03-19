@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Receipt Sorter</title>
+<style>
+:root {
+  --bg:#0f1117; --surface:#1a1d27; --surface2:#222535; --surface3:#2a2e44;
+  --border:#2e3248; --accent:#6c8ef5; --accent-dim:#3d4f8a;
+  --green:#4caf82; --green-dim:#1e3d2b; --yellow:#f5c842; --yellow-dim:#3d3510;
+  --red:#e05c5c; --red-dim:#3d2020; --text:#e2e4ef; --text-dim:#7c82a0;
+  --radius:12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 16px 60px;}
+
+/* Header */
+header{width:100%;max-width:860px;display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.logo{font-size:1.15rem;font-weight:700;}.logo span{color:var(--accent);}
+.header-actions{display:flex;gap:8px;}
+.btn-sm{background:var(--surface);border:1px solid var(--border);color:var(--text-dim);
+  border-radius:8px;padding:6px 13px;cursor:pointer;font-size:0.82rem;transition:all .2s;}
+.btn-sm:hover{color:var(--text);border-color:var(--accent-dim);}
+.btn-sm.active{background:var(--accent-dim);color:var(--accent);border-color:var(--accent);}
+
+/* Drop zone */
+#dropzone{width:100%;max-width:860px;border:2px dashed var(--border);border-radius:var(--radius);
+  padding:44px 40px;text-align:center;cursor:pointer;transition:all .2s;
+  background:var(--surface);position:relative;margin-bottom:16px;}
+#dropzone.dragover{border-color:var(--accent);background:#1c2140;}
+#dropzone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.drop-icon{font-size:2rem;margin-bottom:8px;}
+.drop-title{font-size:1rem;font-weight:600;margin-bottom:4px;}
+.drop-sub{color:var(--text-dim);font-size:0.82rem;}
+
+/* Progress bar */
+#progress-bar-wrap{width:100%;max-width:860px;margin-bottom:12px;display:none;}
+.progress-track{background:var(--surface2);border-radius:4px;height:4px;overflow:hidden;}
+.progress-fill{background:var(--accent);height:4px;border-radius:4px;transition:width .3s;}
+.progress-label{font-size:0.78rem;color:var(--text-dim);margin-top:5px;text-align:center;}
+
+/* Batch actions bar */
+#batch-bar{width:100%;max-width:860px;display:none;align-items:center;
+  justify-content:space-between;margin-bottom:12px;padding:10px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);}
+.batch-summary{font-size:0.85rem;color:var(--text-dim);}
+.batch-summary strong{color:var(--text);}
+.batch-btns{display:flex;gap:8px;}
+.btn-file-all{background:var(--accent);color:#fff;border:none;border-radius:8px;
+  padding:8px 18px;font-size:0.88rem;font-weight:600;cursor:pointer;transition:background .15s;}
+.btn-file-all:hover{background:#5a7de8;}
+.btn-file-all:disabled{background:var(--accent-dim);cursor:not-allowed;}
+.btn-clear{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);
+  border-radius:8px;padding:8px 14px;font-size:0.85rem;cursor:pointer;}
+.btn-clear:hover{color:var(--text);}
+
+/* Queue list */
+#queue{width:100%;max-width:860px;display:flex;flex-direction:column;gap:10px;}
+
+/* Queue item */
+.q-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;transition:border-color .2s;}
+.q-item.status-ready{border-color:var(--border);}
+.q-item.status-analysing{border-color:var(--accent-dim);}
+.q-item.status-filed{border-color:#2d4a2d;opacity:.6;}
+.q-item.status-error{border-color:var(--red-dim);}
+.q-item.status-skipped{opacity:.4;}
+
+.q-header{padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+.q-icon{font-size:1.1rem;flex-shrink:0;}
+.q-filename{flex:1;font-size:0.88rem;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.q-meta{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.q-amount{font-size:0.85rem;font-weight:600;color:var(--green);}
+.q-badge{font-size:0.72rem;font-weight:600;padding:2px 8px;border-radius:12px;}
+.badge-analysing{background:var(--accent-dim);color:var(--accent);}
+.badge-ready{background:var(--green-dim);color:var(--green);}
+.badge-filed{background:#1a3a1a;color:#6ab06a;}
+.badge-error{background:var(--red-dim);color:var(--red);}
+.badge-queued{background:var(--surface2);color:var(--text-dim);}
+.badge-skipped{background:var(--surface2);color:var(--text-dim);}
+.badge-conf-high{background:var(--green-dim);color:var(--green);}
+.badge-conf-mid{background:var(--yellow-dim);color:var(--yellow);}
+.badge-conf-low{background:var(--red-dim);color:var(--red);}
+.q-chevron{color:var(--text-dim);font-size:0.75rem;transition:transform .2s;}
+.q-item.expanded .q-chevron{transform:rotate(180deg);}
+
+/* Spinner inline */
+.spin-sm{display:inline-block;width:14px;height:14px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Expanded detail */
+.q-detail{display:none;padding:0 16px 16px;border-top:1px solid var(--border);}
+.q-item.expanded .q-detail{display:block;}
+
+.detail-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0;}
+.dg-item label{display:block;font-size:0.68rem;color:var(--text-dim);text-transform:uppercase;
+  letter-spacing:.5px;margin-bottom:3px;}
+.dg-item .dv{font-size:0.88rem;font-weight:500;}
+
+.doc-type-pill{display:inline-block;background:var(--surface3);border-radius:20px;
+  padding:2px 10px;font-size:0.75rem;color:var(--text-dim);}
+
+.deductible-tag{display:inline-flex;align-items:center;gap:4px;background:var(--green-dim);
+  color:var(--green);border-radius:20px;padding:2px 10px;font-size:0.75rem;font-weight:600;}
+.non-deductible-tag{display:inline-flex;align-items:center;gap:4px;background:var(--surface2);
+  color:var(--text-dim);border-radius:20px;padding:2px 10px;font-size:0.75rem;}
+
+.dest-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 12px;}
+.dest-tag{display:flex;align-items:center;gap:5px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:0.78rem;}
+.dest-tag.primary{border-color:var(--accent-dim);color:var(--accent);}
+.dest-tag.copy{border-color:#2d4a1a;color:#8fc46a;}
+.dest-path{color:var(--text-dim);font-size:0.7rem;}
+
+.reason-box{background:var(--surface2);border-radius:8px;padding:10px 12px;
+  font-size:0.82rem;color:var(--text-dim);line-height:1.5;margin-bottom:12px;}
+
+.edit-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.edit-fields label{font-size:0.75rem;color:var(--text-dim);margin-bottom:3px;display:block;}
+.edit-fields select,.edit-fields input{width:100%;background:var(--surface3);
+  border:1px solid var(--border);border-radius:7px;padding:8px 10px;
+  color:var(--text);font-size:0.85rem;outline:none;transition:border-color .2s;}
+.edit-fields select:focus,.edit-fields input:focus{border-color:var(--accent);}
+.edit-filename-wrap{grid-column:1/-1;}
+
+.item-actions{display:flex;gap:8px;}
+.btn-file{background:var(--accent);color:#fff;border:none;border-radius:7px;
+  padding:8px 16px;font-size:0.85rem;font-weight:600;cursor:pointer;flex:1;}
+.btn-file:hover{background:#5a7de8;}
+.btn-file:disabled{background:var(--accent-dim);cursor:not-allowed;}
+.btn-skip{background:var(--surface2);color:var(--text-dim);border:1px solid var(--border);
+  border-radius:7px;padding:8px 14px;font-size:0.85rem;cursor:pointer;}
+.btn-skip:hover{color:var(--text);}
+
+/* Log panel */
+#log-panel{display:none;width:100%;max-width:860px;margin-top:16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.log-header{padding:12px 16px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;}
+.log-header h3{font-size:0.9rem;font-weight:600;}
+.log-entry{padding:10px 16px;border-bottom:1px solid var(--border);font-size:0.8rem;display:flex;align-items:flex-start;gap:10px;}
+.log-entry:last-child{border:none;}
+.log-time{color:var(--text-dim);flex-shrink:0;font-size:0.72rem;padding-top:1px;}
+.log-name{font-weight:500;margin-bottom:2px;}
+.log-dests{color:var(--text-dim);font-size:0.75rem;}
+.log-amount{color:var(--green);font-size:0.82rem;flex-shrink:0;margin-left:auto;}
+
+/* Toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface2);border:1px solid var(--border);border-radius:10px;
+  padding:10px 18px;font-size:0.85rem;opacity:0;transition:all .3s;pointer-events:none;
+  white-space:nowrap;z-index:999;max-width:90vw;}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+#toast.success{border-color:var(--green);color:var(--green);}
+#toast.error{border-color:var(--red);color:var(--red);}
+
+/* Settings */
+#settings-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);
+  z-index:100;align-items:center;justify-content:center;}
+#settings-overlay.open{display:flex;}
+.settings-modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  width:90%;max-width:700px;max-height:82vh;overflow-y:auto;padding:28px;}
+.settings-modal h2{margin-bottom:20px;font-size:1.1rem;}
+.sg{margin-bottom:14px;}
+.sg label{display:block;font-size:0.78rem;color:var(--text-dim);margin-bottom:4px;}
+.sg input,.sg select{width:100%;background:var(--surface2);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;color:var(--text);font-size:0.86rem;outline:none;}
+.section-sep{font-size:0.72rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;
+  margin:16px 0 10px;border-top:1px solid var(--border);padding-top:14px;}
+.folder-row{display:grid;grid-template-columns:170px 1fr;gap:8px;align-items:center;margin-bottom:7px;}
+.folder-row .cat{font-size:0.8rem;color:var(--accent);font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.s-actions{display:flex;gap:8px;margin-top:18px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">📂 Receipt <span>Sorter</span></div>
+  <div class="header-actions">
+    <button class="btn-sm" id="btn-log-toggle" onclick="toggleLog()">📋 Log</button>
+    <button class="btn-sm" onclick="openSettings()">⚙ Settings</button>
+  </div>
+</header>
+
+<div id="dropzone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" multiple onchange="onFilesSelected(event)">
+  <div class="drop-icon">📄</div>
+  <div class="drop-title">Drop receipts here — one or many</div>
+  <div class="drop-sub">PDF, JPG, PNG · Hold ⌘ or Shift to select multiple files</div>
+</div>
+
+<div id="progress-bar-wrap">
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div class="progress-label" id="progress-label"></div>
+</div>
+
+<div id="batch-bar">
+  <div class="batch-summary" id="batch-summary"></div>
+  <div class="batch-btns">
+    <button class="btn-clear" onclick="clearFiled()">Clear filed</button>
+    <button class="btn-file-all" id="btn-file-all" onclick="fileAll()">✓ File all ready</button>
+  </div>
+</div>
+
+<div id="queue"></div>
+
+<!-- Log panel -->
+<div id="log-panel">
+  <div class="log-header">
+    <h3>📋 Filing log</h3>
+    <button class="btn-sm" onclick="toggleLog()">Close</button>
+  </div>
+  <div id="log-entries"></div>
+</div>
+
+<!-- Settings modal -->
+<div id="settings-overlay">
+  <div class="settings-modal">
+    <h2>⚙ Settings</h2>
+    <div class="sg"><label>Ollama URL</label><input type="text" id="s-url"></div>
+    <div class="sg"><label>Model</label><select id="s-model"></select></div>
+    <div class="section-sep">Tax routing (deductible invoices)</div>
+    <div class="sg"><label>IRS deductible base (use {year})</label><input type="text" id="s-irs"></div>
+    <div class="sg"><label>IVA quarter base (use {year} and {quarter})</label><input type="text" id="s-iva"></div>
+    <div class="section-sep">Folder paths</div>
+    <div id="folder-rows"></div>
+    <div class="s-actions">
+      <button class="btn-skip" style="flex:0;padding:9px 18px" onclick="closeSettings()">Cancel</button>
+      <button class="btn-file" style="flex:0;padding:9px 18px" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+let config = {};
+let queue = []; // [{id, file, status, data, ...}]
+let queueId = 0;
+let isProcessing = false;
+
+const DOC_TYPE_ICON = {
+  subscription:'🔄', software_purchase:'💾', hardware:'🖥️', office_supplies:'📎',
+  internet_bill:'📡', advertising_spend:'📣', professional_service:'👔',
+  product_receipt:'📦', grocery:'🛒', restaurant_cafe:'🍽️', pharmacy:'💊',
+  fuel:'⛽', transport:'🚌', travel:'✈️', gym_sport:'🏋️', utility_bill:'💡',
+  rent:'🏠', bank_charge:'🏦', insurance_payment:'🛡️', government_fee:'🏛️',
+  medical:'🏥', tax_document:'📋', client_invoice:'🧾', other:'📄',
+};
+
+async function fetchConfig() {
+  const r = await fetch('/api/config');
+  config = await r.json();
+}
+
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropzone').classList.add('dragover'); }
+function onDragLeave() { document.getElementById('dropzone').classList.remove('dragover'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropzone').classList.remove('dragover');
+  enqueueFiles(Array.from(e.dataTransfer.files));
+}
+function onFilesSelected(e) {
+  enqueueFiles(Array.from(e.target.files));
+  e.target.value = '';
+}
+
+function enqueueFiles(files) {
+  const valid = files.filter(f => /\.(pdf|jpg|jpeg|png|webp)$/i.test(f.name));
+  if (!valid.length) { showToast('No valid files (PDF, JPG, PNG)', 'error'); return; }
+  valid.forEach(f => {
+    const id = ++queueId;
+    queue.push({ id, file: f, status: 'queued', data: null });
+    renderQueueItem({ id, file: f, status: 'queued', data: null });
+  });
+  updateBatchBar();
+  processNextInQueue();
+}
+
+async function processNextInQueue() {
+  if (isProcessing) return;
+  const next = queue.find(q => q.status === 'queued');
+  if (!next) { updateProgress(); return; }
+  isProcessing = true;
+  next.status = 'analysing';
+  updateQueueItem(next);
+  updateProgress();
+  try {
+    const fd = new FormData();
+    fd.append('file', next.file);
+    const r = await fetch('/api/analyse', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (d.error) { next.status = 'error'; next.error = d.error; }
+    else { next.status = 'ready'; next.data = d; }
+  } catch(e) { next.status = 'error'; next.error = e.message; }
+  isProcessing = false;
+  updateQueueItem(next);
+  updateBatchBar();
+  updateProgress();
+  processNextInQueue(); // next
+}
+
+function renderQueueItem(item) {
+  const el = document.createElement('div');
+  el.className = `q-item status-${item.status}`;
+  el.id = `q-${item.id}`;
+  el.innerHTML = buildItemHTML(item);
+  document.getElementById('queue').appendChild(el);
+  // auto-expand single items
+  if (queue.filter(q => q.status !== 'filed' && q.status !== 'skipped').length === 1) {
+    el.classList.add('expanded');
+  }
+}
+
+function updateQueueItem(item) {
+  const el = document.getElementById(`q-${item.id}`);
+  if (!el) return;
+  const wasExpanded = el.classList.contains('expanded');
+  el.className = `q-item status-${item.status}${wasExpanded ? ' expanded' : ''}`;
+  el.innerHTML = buildItemHTML(item);
+}
+
+function buildItemHTML(item) {
+  const d = item.data;
+  const icon = d ? (DOC_TYPE_ICON[d.document_type] || '📄') : '📄';
+  const conf = d ? parseFloat(d.confidence || 0) : 0;
+  const confBadge = d ? `<span class="q-badge ${conf > 0.75 ? 'badge-conf-high' : conf < 0.5 ? 'badge-conf-low' : 'badge-conf-mid'}">${Math.round(conf*100)}%</span>` : '';
+  const statusBadge = {
+    queued: '<span class="q-badge badge-queued">queued</span>',
+    analysing: '<span class="q-badge badge-analysing"><span class="spin-sm"></span></span>',
+    ready: '<span class="q-badge badge-ready">ready</span>',
+    filed: '<span class="q-badge badge-filed">✓ filed</span>',
+    error: '<span class="q-badge badge-error">error</span>',
+    skipped: '<span class="q-badge badge-skipped">skipped</span>',
+  }[item.status] || '';
+  const amount = d?.amount ? `<span class="q-amount">${d.amount}</span>` : '';
+
+  let detail = '';
+  if (item.status === 'error') {
+    detail = `<div class="q-detail"><div class="reason-box" style="color:var(--red)">${item.error}</div></div>`;
+  } else if (d && (item.status === 'ready' || item.status === 'filed')) {
+    const destTags = (d.destinations || []).map((dst, i) =>
+      `<div class="dest-tag ${i===0?'primary':'copy'}">
+        ${i===0?'📁':'📋'} <span>${dst.label}</span>
+        <span class="dest-path">…/${dst.path.split('/').slice(-2).join('/')}</span>
+      </div>`
+    ).join('');
+    const deductBadge = d.is_deductible
+      ? '<span class="deductible-tag">✓ Deductible</span>'
+      : '<span class="non-deductible-tag">Not deductible</span>';
+    const docPill = `<span class="doc-type-pill">${(d.document_type||'').replace(/_/g,' ')}</span>`;
+    const catOptions = (config.folders ? Object.keys(config.folders) : []).map(c =>
+      `<option value="${c}"${c===d.category?' selected':''}>${c}</option>`).join('');
+    const filedDisabled = item.status === 'filed' ? 'disabled' : '';
+
+    detail = `<div class="q-detail">
+      <div class="detail-grid">
+        <div class="dg-item"><label>Vendor</label><div class="dv">${d.vendor||'–'}</div></div>
+        <div class="dg-item"><label>Date</label><div class="dv">${(d.date||'').replace(/_/g,'/')}</div></div>
+        <div class="dg-item"><label>Type</label><div class="dv">${docPill} ${deductBadge}</div></div>
+      </div>
+      <div class="dest-tags">${destTags}</div>
+      <div class="reason-box">${d.reason||''}</div>
+      <div class="edit-fields">
+        <div>
+          <label>Category</label>
+          <select onchange="onItemCategoryChange(${item.id}, this.value)" ${filedDisabled}>${catOptions}</select>
+        </div>
+        <div class="edit-filename-wrap">
+          <label>Filename</label>
+          <input type="text" id="fn-${item.id}" value="${d.suggested_name||''}" ${filedDisabled}>
+        </div>
+      </div>
+      <div class="item-actions">
+        <button class="btn-skip" onclick="skipItem(${item.id})" ${filedDisabled}>Skip</button>
+        <button class="btn-file" onclick="fileItem(${item.id})" ${filedDisabled} id="file-btn-${item.id}">
+          ${item.status==='filed' ? '✓ Filed' : '✓ File'}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  return `
+    <div class="q-header" onclick="toggleExpand(${item.id})">
+      <span class="q-icon">${icon}</span>
+      <span class="q-filename" title="${item.file.name}">${item.file.name}</span>
+      <div class="q-meta">${amount}${confBadge}${statusBadge}</div>
+      <span class="q-chevron">▼</span>
+    </div>
+    ${detail}
+  `;
+}
+
+function toggleExpand(id) {
+  const el = document.getElementById(`q-${id}`);
+  if (el) el.classList.toggle('expanded');
+}
+
+function onItemCategoryChange(id, newCat) {
+  const item = queue.find(q => q.id === id);
+  if (!item || !item.data) return;
+  item.data.category = newCat;
+  item.data.destinations = resolveDestinationsClient(newCat, item.data.date);
+  updateQueueItem(item);
+  document.getElementById(`q-${id}`).classList.add('expanded');
+}
+
+function resolveDestinationsClient(category, dateStr) {
+  const folders = config.folders || {};
+  const tax = config.tax_routing || {};
+  const dests = [];
+  const primary = folders[category]?.path;
+  if (primary) dests.push({label: category, path: primary, action:'move'});
+  if (category === 'Deductible_Invoice') {
+    const parts = (dateStr||'').replace(/\//g,'_').split('_');
+    const year = parts[2] || new Date().getFullYear().toString();
+    const month = parseInt(parts[1]) || new Date().getMonth()+1;
+    const quarter = `T${Math.ceil(month/3)}`;
+    if (tax.irs_deductible_base) {
+      const p = tax.irs_deductible_base.replace('{year}', year);
+      if (p !== primary) dests.push({label:`IRS_${year}/Deductible_Invoice`, path:p, action:'copy'});
+    }
+    if (tax.iva_quarter_base) {
+      const p = tax.iva_quarter_base.replace('{year}', year).replace('{quarter}', quarter);
+      dests.push({label:`IVA_${year}/${quarter}`, path:p, action:'copy'});
+    }
+  }
+  return dests;
+}
+</script>
+
+<script>
+async function fileItem(id) {
+  const item = queue.find(q => q.id === id);
+  if (!item || !item.data || item.status === 'filed') return;
+  const btn = document.getElementById(`file-btn-${id}`);
+  if (btn) { btn.disabled = true; btn.textContent = 'Filing…'; }
+  const finalName = document.getElementById(`fn-${id}`)?.value || item.data.suggested_name;
+  try {
+    const r = await fetch('/api/move', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        tmp_path: item.data.tmp_path,
+        category: item.data.category,
+        final_name: finalName,
+        date: item.data.date,
+        vendor: item.data.vendor,
+        amount: item.data.amount,
+        original_name: item.data.original_name,
+      })
+    });
+    const d = await r.json();
+    if (d.error) {
+      showToast('Error: ' + d.error, 'error');
+      if (btn) { btn.disabled = false; btn.textContent = '✓ File'; }
+    } else {
+      item.status = 'filed';
+      item.data.suggested_name = finalName;
+      updateQueueItem(item);
+      updateBatchBar();
+      const labels = d.moved.map(m => m.label).join(' + ');
+      showToast(`✓ ${finalName} → ${labels}`, 'success');
+    }
+  } catch(e) {
+    showToast('Error: ' + e.message, 'error');
+    if (btn) { btn.disabled = false; btn.textContent = '✓ File'; }
+  }
+}
+
+function skipItem(id) {
+  const item = queue.find(q => q.id === id);
+  if (!item) return;
+  // discard temp file
+  if (item.data?.tmp_path) {
+    fetch('/api/discard', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({tmp_path: item.data.tmp_path})});
+  }
+  item.status = 'skipped';
+  updateQueueItem(item);
+  updateBatchBar();
+}
+
+async function fileAll() {
+  const ready = queue.filter(q => q.status === 'ready');
+  if (!ready.length) return;
+  const btn = document.getElementById('btn-file-all');
+  btn.disabled = true;
+  btn.textContent = `Filing ${ready.length}…`;
+  let done = 0;
+  for (const item of ready) {
+    await fileItem(item.id);
+    done++;
+    btn.textContent = `Filing… ${done}/${ready.length}`;
+  }
+  btn.disabled = false;
+  btn.textContent = '✓ File all ready';
+  updateBatchBar();
+}
+
+function clearFiled() {
+  queue = queue.filter(q => q.status !== 'filed' && q.status !== 'skipped');
+  const qEl = document.getElementById('queue');
+  qEl.innerHTML = '';
+  queue.forEach(item => renderQueueItem(item));
+  updateBatchBar();
+}
+
+function updateBatchBar() {
+  const total = queue.length;
+  const ready = queue.filter(q => q.status === 'ready').length;
+  const filed = queue.filter(q => q.status === 'filed').length;
+  const analysing = queue.filter(q => q.status === 'analysing').length;
+  const bar = document.getElementById('batch-bar');
+  if (!total) { bar.style.display = 'none'; return; }
+  bar.style.display = 'flex';
+  document.getElementById('batch-summary').innerHTML =
+    `<strong>${total}</strong> files · <strong style="color:var(--green)">${ready}</strong> ready · ` +
+    `<strong>${filed}</strong> filed${analysing ? ` · <span style="color:var(--accent)">${analysing} analysing</span>` : ''}`;
+  document.getElementById('btn-file-all').disabled = ready === 0;
+}
+
+function updateProgress() {
+  const total = queue.length;
+  const done = queue.filter(q => q.status !== 'queued' && q.status !== 'analysing').length;
+  const analysing = queue.filter(q => q.status === 'analysing').length;
+  const wrap = document.getElementById('progress-bar-wrap');
+  if (!total || done === total) { wrap.style.display = 'none'; return; }
+  wrap.style.display = 'block';
+  const pct = Math.round((done / total) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  const queued = queue.filter(q => q.status === 'queued').length;
+  document.getElementById('progress-label').textContent =
+    analysing ? `Analysing… (${queued} in queue)` : `${done}/${total} analysed`;
+}
+
+// ── Log ─────────────────────────────────────────────────────────────────────
+async function toggleLog() {
+  const panel = document.getElementById('log-panel');
+  const isOpen = panel.style.display === 'block';
+  if (isOpen) { panel.style.display = 'none'; return; }
+  const r = await fetch('/api/log');
+  const log = await r.json();
+  const container = document.getElementById('log-entries');
+  if (!log.length) { container.innerHTML = '<div class="log-entry" style="color:var(--text-dim)">No entries yet</div>'; }
+  else {
+    container.innerHTML = log.slice(0, 40).map(e => {
+      const d = new Date(e.timestamp);
+      const time = d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit'}) + ' ' +
+                   d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'});
+      return `<div class="log-entry">
+        <div class="log-time">${time}</div>
+        <div style="flex:1">
+          <div class="log-name">${e.final_name}</div>
+          <div class="log-dests">${(e.destinations||[]).join(' · ')}</div>
+        </div>
+        <div class="log-amount">${e.amount||''}</div>
+      </div>`;
+    }).join('');
+  }
+  panel.style.display = 'block';
+}
+
+// ── Settings ─────────────────────────────────────────────────────────────────
+async function openSettings() {
+  await fetchConfig();
+  document.getElementById('s-url').value = config.ollama_url || '';
+  document.getElementById('s-irs').value = config.tax_routing?.irs_deductible_base || '';
+  document.getElementById('s-iva').value = config.tax_routing?.iva_quarter_base || '';
+  const models = await fetch('/api/models').then(r=>r.json()).then(d=>d.models||[]);
+  const msel = document.getElementById('s-model');
+  msel.innerHTML = '';
+  const cur = config.ollama_model || 'llava';
+  [...new Set([...models, cur, 'llava', 'llama3.2-vision'])].forEach(m => {
+    const o = document.createElement('option');
+    o.value = m; o.textContent = m; if (m===cur) o.selected = true;
+    msel.appendChild(o);
+  });
+  const fr = document.getElementById('folder-rows');
+  fr.innerHTML = '';
+  Object.entries(config.folders||{}).forEach(([cat, info]) => {
+    fr.innerHTML += `<div class="folder-row">
+      <span class="cat" title="${cat}">${cat}</span>
+      <input type="text" data-cat="${cat}" value="${info.path||''}">
+    </div>`;
+  });
+  document.getElementById('settings-overlay').classList.add('open');
+}
+function closeSettings() { document.getElementById('settings-overlay').classList.remove('open'); }
+async function saveSettings() {
+  const nc = JSON.parse(JSON.stringify(config));
+  nc.ollama_url = document.getElementById('s-url').value.trim();
+  nc.ollama_model = document.getElementById('s-model').value;
+  nc.tax_routing = {
+    irs_deductible_base: document.getElementById('s-irs').value.trim(),
+    iva_quarter_base: document.getElementById('s-iva').value.trim(),
+  };
+  document.querySelectorAll('#folder-rows input[data-cat]').forEach(inp => {
+    const cat = inp.getAttribute('data-cat');
+    if (nc.folders[cat]) nc.folders[cat].path = inp.value.trim();
+  });
+  await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(nc)});
+  config = nc;
+  closeSettings();
+  showToast('Settings saved', 'success');
+}
+
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'show ' + (type||'');
+  setTimeout(() => t.className = '', 3500);
+}
+
+fetchConfig();
+</script>
+</body>
+</html>

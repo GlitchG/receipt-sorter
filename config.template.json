@@ -1,0 +1,56 @@
+{
+  "ollama_url": "http://localhost:11434",
+  "ollama_model": "llava",
+  "_comment_models": "Recommended: llava, llama3.2-vision. Run 'ollama pull llava' to install.",
+  "tax_routing": {
+    "irs_deductible_base": "/Users/YOUR_USERNAME/Google Drive/My Drive/Finance/Portugal_Taxes/IRS/IRS_{year}/Deductible_Invoice",
+    "iva_quarter_base": "/Users/YOUR_USERNAME/Google Drive/My Drive/Finance/Portugal_Taxes/IVA/IVA_{year}/{quarter}",
+    "_comment": "Replace YOUR_USERNAME. {year} and {quarter} are auto-filled from the invoice date."
+  },
+  "folders": {
+    "Deductible_Invoice": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Finance/Portugal_Taxes/IVA",
+      "description": "Deductible business expenses: software, SaaS, hardware, internet, phone, ads"
+    },
+    "Work_Invoices": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Work/Freelance/Work_Invoices",
+      "description": "Invoices you issued to clients"
+    },
+    "Tax_IRS": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Finance/Portugal_Taxes/IRS",
+      "description": "IRS declarations, annual tax returns"
+    },
+    "Tax_IVA": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Finance/Portugal_Taxes/IVA",
+      "description": "IVA declarations, quarterly submissions"
+    },
+    "Tax_Consultant": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Work/Freelance/Tax_Consultant",
+      "description": "Documents for or from your tax consultant"
+    },
+    "Finance": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal/Finance",
+      "description": "Bank statements, financial documents"
+    },
+    "Current_Bank_Accounts": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal/Finance/Bank_Accounts/Current",
+      "description": "Active bank account statements"
+    },
+    "Insurance": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal/Insurance",
+      "description": "Insurance policies, renewals, claims"
+    },
+    "Health": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal/Health",
+      "description": "Medical receipts, pharmacy, clinic invoices"
+    },
+    "Accomodation_Documents": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal/Documents/Accomodation",
+      "description": "Rent receipts, utilities, housing contracts"
+    },
+    "Personal": {
+      "path": "/Users/YOUR_USERNAME/Google Drive/My Drive/Personal",
+      "description": "Other personal receipts not fitting above categories"
+    }
+  }
+}

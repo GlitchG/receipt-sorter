@@ -1,0 +1,11 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+tmp_uploads/
+filing_log.json
+*.log
+
+# Personal config with local paths — use config.template.json instead
+config.json
