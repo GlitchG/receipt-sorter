@@ -160,3 +160,15 @@ receipt-sorter/
 │   └── index.html          # Frontend UI
 └── Receipt Sorter.app/     # macOS app bundle
 ```
+
+
+## License
+
+MIT
+
+
+## Related
+
+- [ga4-attribution-models](https://github.com/GlitchG/ga4-attribution-models) — multi-touch attribution in BigQuery
+- [bigquery-meridian-mmm](https://github.com/GlitchG/bigquery-meridian-mmm) — Bayesian marketing mix modelling
+- [ga4-bigquery-incremental](https://github.com/GlitchG/ga4-bigquery-incremental) — GA4 incremental refresh patterns

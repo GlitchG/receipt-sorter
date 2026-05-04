@@ -9,3 +9,5 @@ filing_log.json
 
 # Personal config with local paths — use config.template.json instead
 config.json
+
+.brain/
